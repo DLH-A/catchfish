@@ -6,11 +6,11 @@
 #include <array>
 
 class FishSpawnerComponent : public Component {
-    inline static constexpr FishSpecies species_[] = {{"images/fish_small.png", 8, 4, 54, 105, 1, 10, 30},
-                                                      {"images/fish_fast.png", 8, 4, 45, 165, 1, 15, 20},
-                                                      {"images/fish_medium.png", 8, 4, 82, 85, 3, 30, 30},
-                                                      {"images/fish_large.png", 12, 8, 236, 58, 5, 50, 15},
-                                                      {"images/fish_rare.png", 10, 6, 130, 69, 10, 100, 5}};
+    inline static constexpr FishSpecies species_[] = {{"images/fish_small.png", 8, 4, 54, 105, 2, 10, 30},
+                                                      {"images/fish_fast.png", 8, 4, 45, 165, 3, 15, 20},
+                                                      {"images/fish_medium.png", 8, 4, 82, 85, 10, 30, 30},
+                                                      {"images/fish_large.png", 12, 8, 236, 58, 15, 50, 15},
+                                                      {"images/fish_rare.png", 10, 6, 130, 69, 20, 100, 5}};
     std::array<ImageHandle, std::size(species_)> images_;
     std::vector<FishBase> fish_;
     float spawnIn_ = 0;

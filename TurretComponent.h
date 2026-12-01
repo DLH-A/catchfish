@@ -6,30 +6,34 @@
 
 class TurretComponent : public Component {
     ImageHandle base_, digits_;
-    std::array<ImageHandle, 3> cannons_;
+    std::array<ImageHandle, 7> cannons_;
     SoundHandle shot_;
     Vector2 pivot_{400, 565}, heading_{0, -1};
+    static constexpr Rectangle lower{352,560,40,30}, higher{490,560,40,30};
     static constexpr float barrelLength = 43;
 
   public:
     void Init() override {
         base_ = game->resourceManager->GetImage("images/turret_base.png");
         digits_ = game->resourceManager->GetImage("images/coinText.png");
-        for (int i = 0; i < 3; ++i)
+        for (int i = 0; i < int(cannons_.size()); ++i)
             cannons_[i] = game->resourceManager->GetImage("images/cannon" + std::to_string(i + 1) + ".png");
         shot_ = game->resourceManager->GetSound("sounds/shoot.mp3");
     }
     void update(float) override {
-        if (IsKeyPressed(KEY_U))
-            game->ammoLevel = std::min(3, game->ammoLevel + 1);
-        if (IsKeyPressed(KEY_J))
+        const bool click = IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
+        const bool up = click && CheckCollisionPointRec(GetMousePosition(), higher);
+        const bool down = click && CheckCollisionPointRec(GetMousePosition(), lower);
+        if (up || IsKeyPressed(KEY_U))
+            game->ammoLevel = std::min(7, game->ammoLevel + 1);
+        if (down || IsKeyPressed(KEY_J))
             game->ammoLevel = std::max(1, game->ammoLevel - 1);
         Vector2 aim = Vector2Subtract(GetMousePosition(), pivot_);
         aim.y = std::min(0.0f, aim.y);
         if (Vector2LengthSqr(aim) > 0)
             heading_ = Vector2Normalize(aim);
-        constexpr int costs[] = {1, 5, 10};
-        int cost = costs[game->ammoLevel - 1];
+        if (up || down) return;
+        int cost = game->ammoLevel;
         if (!IsMouseButtonPressed(MOUSE_BUTTON_LEFT) || game->score < cost)
             return;
         game->score -= cost;
@@ -42,6 +46,8 @@ class TurretComponent : public Component {
     void draw() override {
         if (base_) {
             DrawTextureRec(base_->texture, {0, 0, 765, 72}, {17, 528}, WHITE);
+            DrawTexturePro(base_->texture,{92,78,33.5f,25},lower,{},0,WHITE);
+            DrawTexturePro(base_->texture,{4,78,34,25},higher,{},0,WHITE);
         }
         if (digits_) {
             int score = game->score;
