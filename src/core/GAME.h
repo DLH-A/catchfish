@@ -13,5 +13,4 @@ struct Game {
     int score = 1000;
     int catches = 0;
     int ammoLevel = 1;
-    bool tide = false;
 };

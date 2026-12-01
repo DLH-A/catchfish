@@ -8,19 +8,22 @@ class CaptureFeedback : public Component {
     struct Catch {
         Vector2 center;
         int reward;
+        float width;
         float age;
     };
     std::vector<Catch> effects_;
-    ImageHandle coin_;
+    ImageHandle coin_, digits_, web_;
     SoundHandle chime_;
 
   public:
     void Init() override {
         coin_ = game->resourceManager->GetImage("images/coinAni1.png");
+        digits_ = game->resourceManager->GetImage("images/coinText.png");
+        web_ = game->resourceManager->GetImage("images/web.png");
         chime_ = game->resourceManager->GetSound("sounds/shootandwang.mp3");
         game->eventBus->Subscribe(EVENT_FISH_CAUGHT, this, [this](const BaseEvent *e, Component *) {
             const auto &caught = static_cast<const FishCaughtEvent &>(*e);
-            effects_.push_back({caught.position, caught.reward, 0});
+            effects_.push_back({caught.position, caught.reward, caught.width, 0});
             if (chime_)
                 game->audioPlayer->PlaySound(chime_, 0.65f);
         });
@@ -29,18 +32,35 @@ class CaptureFeedback : public Component {
         for (auto &fx : effects_)
             fx.age += dt;
         effects_.erase(std::remove_if(effects_.begin(), effects_.end(),
-                                      [](const Catch &fx) { return fx.age >= 1.05f; }),
+                                      [](const Catch &fx) { return fx.age >= 1.45f; }),
                        effects_.end());
     }
     void draw() override {
         for (const auto &fx : effects_) {
-            float alpha = std::clamp((1.05f - fx.age) * 2.2f, 0.f, 1.f);
-            float ring = 12 + fx.age * 65;
-            DrawRing(fx.center, ring, ring + 2, 0, 360, 48, Fade(GOLD, alpha * (1 - fx.age / 1.05f)));
-            Vector2 p = {fx.center.x, fx.center.y - 16 - fx.age * 40};
-            const char *points = TextFormat("+%i", fx.reward);
-            DrawText(points, int(p.x) + 1, int(p.y) + 2, 24, Fade(BLACK, alpha));
-            DrawText(points, int(p.x), int(p.y), 24, Fade(GOLD, alpha));
+            float alpha = std::clamp((1.45f - fx.age) * 2.2f, 0.f, 1.f);
+            if (web_ && fx.age < 0.83f) {
+                float progress = std::min(fx.age / 0.25f, 1.f);
+                float opened = 1.f - (1.f - progress) * (1.f - progress);
+                float size = std::clamp(fx.width * 1.12f, 65.f, 230.f) * (0.12f + 0.88f * opened);
+                float opacity = std::clamp((0.83f - fx.age) / 0.28f, 0.f, 1.f);
+                DrawTexturePro(web_->texture, {19, 20, 203, 204}, {fx.center.x, fx.center.y, size, size},
+                               {size / 2, size / 2}, (1.f - opened) * 32, Fade(WHITE, opacity));
+            }
+            if (fx.age < 0.35f)
+                continue;
+            auto number = std::to_string(fx.reward);
+            float totalWidth = 27.f + 17.f * number.size();
+            Vector2 p = {
+                std::clamp(fx.center.x - totalWidth / 2 + 27, 27.f, GetScreenWidth() - totalWidth + 27),
+                std::max(8.f, fx.center.y - 19 - (fx.age - 0.35f) * 40)};
+            if (digits_) {
+                for (char digit : number) {
+                    DrawTexturePro(digits_->texture, {36.f * (digit - '0'), 0, 36, 49}, {p.x, p.y, 17, 24},
+                                   {}, 0, Fade(WHITE, alpha));
+                    p.x += 17;
+                }
+                p.x -= 17.f * number.size();
+            }
             if (coin_) {
                 int frame = int(fx.age * 12) % 10;
                 DrawTexturePro(coin_->texture, {0, float(frame * 60), 60, 60}, {p.x - 13, p.y + 11, 25, 25},

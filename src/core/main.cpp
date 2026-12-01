@@ -1,7 +1,7 @@
 #include "FishingSession.h"
 
 int main() {
-    InitWindow(800, 600, "深海渔场");
+    InitWindow(800, 600, "捕鱼");
     SetExitKey(KEY_NULL);
     InitAudioDevice();
     SetTargetFPS(60);

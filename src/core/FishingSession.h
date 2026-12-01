@@ -12,24 +12,18 @@ class FishingSession {
     BackgroundComponent background_;
     std::unique_ptr<World> round_;
     BulletComponent *bullets_ = nullptr;
-    SoundHandle tideSound_;
     GameState previous_ = MENU;
     float elapsed_ = 0;
     int volume_ = 70;
     bool music_ = true;
     bool quit_ = false;
     static constexpr float duration = 90;
-    static constexpr float firstTide = 18;
-    static constexpr float tidePeriod = 32;
-    static constexpr float tideDuration = 9;
 
-    float tideAge() const { return std::fmod(elapsed_ - firstTide, tidePeriod); }
     void start() {
         round_ = std::make_unique<World>(game_);
         game_.score = 1000;
         game_.ammoLevel = 1;
         game_.catches = 0;
-        game_.tide = false;
         elapsed_ = 0;
         auto &school = round_->add<FishSpawnerComponent>();
         round_->add<TurretComponent>();
@@ -88,7 +82,6 @@ class FishingSession {
         background_.Init();
         if (IsAudioDeviceReady()) {
             SetMasterVolume(volume_ / 100.f);
-            tideSound_ = game_.resourceManager->GetSound("sounds/特殊事件音效.mp3");
             game_.audioPlayer->PlayMusic(
                 "assets/sounds/"
                 "休闲轻快的背景音乐，节奏较快。钓鱼、蓝天、白云、海岛、度假风_爱给网_aigei_com.mp3",
@@ -117,10 +110,6 @@ class FishingSession {
             finish();
             return;
         }
-        bool tide = elapsed_ >= firstTide && tideAge() < tideDuration;
-        if (tide && !game_.tide && tideSound_)
-            game_.audioPlayer->PlaySound(tideSound_, 0.7f);
-        game_.tide = tide;
         round_->update(dt);
         if (game_.score == 0 && bullets_->empty())
             finish();
@@ -129,7 +118,6 @@ class FishingSession {
         background_.draw();
         if (round_)
             round_->draw();
-        menus_.draw(game_, round_ != nullptr, volume_, music_, int(std::ceil(duration - elapsed_)),
-                    int(std::ceil(tideDuration - tideAge())));
+        menus_.draw(game_, round_ != nullptr, volume_, music_, int(std::ceil(duration - elapsed_)));
     }
 };

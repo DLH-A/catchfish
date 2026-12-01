@@ -103,32 +103,26 @@ class MenuView {
                 return b.action;
         return MenuAction::None;
     }
-    void draw(const Game &g, bool playing, int volume, bool music, int seconds, int tideLeft) const {
+    void draw(const Game &g, bool playing, int volume, bool music, int seconds) const {
         if (g.state == GAME_PLAY) {
             DrawRectangleRounded({14, 14, 175, 34}, 0.5f, 8, {5, 34, 53, 218});
             text(TextFormat(tr("%d:%02d   炮 %d", "%d:%02d   Lv %d"), seconds / 60, seconds % 60,
                             g.ammoLevel),
                  101, 19, 22, pearl_);
-            if (g.tide) {
-                DrawRectangleRounded({248, 14, 304, 36}, 0.6f, 8, {20, 66, 68, 230});
-                text(TextFormat(tr("黄金鱼潮   双倍奖励   %d秒", "Gold tide   2x catch   %ds"), tideLeft),
-                     400, 20, 20, gold_);
-            }
         } else {
             DrawRectangle(0, 0, 800, 600, Fade(BLACK, 0.32f));
-            Rectangle box{146, 78, 508, 444};
+            Rectangle box = g.state == MENU ? Rectangle{146, 156, 508, 345} : Rectangle{146, 78, 508, 444};
             if (panel_) {
                 auto t = panel_->texture;
                 DrawTexturePro(t, {0, 0, float(t.width), float(t.height)}, box, {}, 0, WHITE);
             } else
                 DrawRectangleRounded(box, 0.05f, 8, {9, 47, 63, 255});
-            const char *title = tr("深海渔场", "Deep Sea Fishery");
-            if (g.state == SETTINGS)
-                title = tr("游戏设置", "Settings");
-            if (g.state == RESULTS)
-                title = tr("收网结算", "Catch report");
-            text(title, 400, 133, 46, gold_);
-            DrawLine(305, 193, 495, 193, Fade(gold_, 0.6f));
+            if (g.state != MENU) {
+                const char *title =
+                    g.state == SETTINGS ? tr("游戏设置", "Settings") : tr("收网结算", "Catch report");
+                text(title, 400, 133, 46, gold_);
+                DrawLine(305, 193, 495, 193, Fade(gold_, 0.6f));
+            }
             if (g.state == MENU) {
                 text(tr("90 秒捕鱼", "90 seconds at sea"), 400, 211, 23, pearl_);
                 text(tr("鼠标左键发炮   U 升档   J 降档", "Click to fire   U / J to change power"), 400,
