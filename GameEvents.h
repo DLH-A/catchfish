@@ -1,12 +1,9 @@
 #pragma once
-#include "../core/EventBus.h"
-#include <raylib.h>
+#include "EventBus.h"
 
-// 定义事件类型
-#define EVENT_TURRET_FIRE "EVENT_TURRET_FIRE"
-
-// 炮塔发射事件数据结构
-struct FireEventData {
-    Vector2 spawnPos;      // 子弹生成位置（炮口）
-    Vector2 direction;     // 发射方向（已归一化）
+struct FishCaughtEvent final : BaseEvent {
+    Vector2 position;
+    int reward;
+    FishCaughtEvent(Vector2 at, int points) : position(at), reward(points) {}
+    EventType GetType() const override { return EVENT_FISH_CAUGHT; }
 };

@@ -1,154 +1,62 @@
 #pragma once
-#include "../core/Component.h"
-#include "../core/EventBus.h"
-#include "ResourceManager.h"
-#include <raylib.h>
+#include "Component.h"
+#include <array>
 #include <cmath>
-#include <string>
+#include <raymath.h>
 
 class TurretComponent : public Component {
-private:
-    int currentAmmoLevel = 1; // 【新增】当前炮弹等级，默认1级
-    Vector2 basePos_;
-    float currentAngle_;
-    Vector2 aimDirection_;
+    ImageHandle base_, digits_;
+    std::array<ImageHandle, 3> cannons_;
+    SoundHandle shot_;
+    Vector2 pivot_{400, 565}, heading_{0, -1};
+    static constexpr float barrelLength = 43;
 
-    Texture2D baseTexture_;
-    Texture2D cannonTexture_;
-
-    bool baseLoaded_ = false;
-    bool cannonLoaded_ = false;
-
-public:
-    // 【新增】获取当前炮弹等级的函数
-    int GetAmmoLevel() const {
-        return currentAmmoLevel;
-    }
-    TurretComponent() : currentAngle_(-PI / 2.0f) {
-        aimDirection_ = { 0.0f, -1.0f };
-        baseTexture_ = { 0 };
-        cannonTexture_ = { 0 };
-    }
-
+  public:
     void Init() override {
-        int screenWidth = GetScreenWidth();
-        int screenHeight = GetScreenHeight();
-        // 炮塔位置稍微往下一点，压在底座上
-        basePos_ = { (float)screenWidth / 2.0f, (float)screenHeight - 20.0f };
-
-        LoadTextureSafe("assets/images/turret_base.png", baseTexture_, baseLoaded_);
-        LoadTextureSafe("assets/images/cannon1.png", cannonTexture_, cannonLoaded_);
-
-        game->eventBus->Subscribe(EVENT_MOUSE_CLICK, this, [this](const BaseEvent* e, Component* sender) {
-            if (e->GetType() == EVENT_MOUSE_CLICK) {
-                FireBullet(); // 确保调用了这个函数
-            }
-            });
+        base_ = game->resourceManager->GetImage("images/turret_base.png");
+        digits_ = game->resourceManager->GetImage("images/coinText.png");
+        for (int i = 0; i < 3; ++i)
+            cannons_[i] = game->resourceManager->GetImage("images/cannon" + std::to_string(i + 1) + ".png");
+        shot_ = game->resourceManager->GetSound("sounds/shoot.mp3");
     }
-
-    void update(float dt) override {
-        if (!isActive) return;
-        // 按 U 键升级炮弹等级（最多3级）
-        if (IsKeyPressed(KEY_U)) {
-            if (currentAmmoLevel < 3) {
-                currentAmmoLevel++;
-            }
-        }
-        Vector2 mousePos = GetMousePosition();
-        Vector2 toMouse = { mousePos.x - basePos_.x, mousePos.y - basePos_.y };
-
-        if (toMouse.x != 0 || toMouse.y != 0) {
-            float targetAngle = atan2f(toMouse.y, toMouse.x);
-            if (targetAngle > 0) targetAngle = (targetAngle < PI / 2.0f) ? 0.0f : -PI;
-            currentAngle_ = targetAngle;
-            aimDirection_ = { cosf(currentAngle_), sinf(currentAngle_) };
-        }
-    }
-
-    void draw() override {
-        if (!isActive) return;
-
-        // 1. 画底座
-        if (baseLoaded_ && baseTexture_.id != 0) {
-            DrawTexture(baseTexture_,
-                (int)(basePos_.x - baseTexture_.width / 2.0f),
-                (int)(basePos_.y - baseTexture_.height / 2.0f), WHITE);
-        }
-
-        // 2. 画炮管
-        if (cannonLoaded_ && cannonTexture_.id != 0) {
-            float angle = atan2f(aimDirection_.y, aimDirection_.x) * 180.0f / PI;
-            float finalAngle = angle + 90.0f;
-
-            float scale = 0.8f;
-            float drawWidth = cannonTexture_.width * scale;
-            float drawHeight = cannonTexture_.height * scale;
-
-            // 【关键修改】：旋转中心往上提
-            // 0.75f 表示旋转中心在图片高度的 75% 处（避开底部的空白/阴影）
-            // 如果还是悬空，可以改成 0.7f 或 0.6f
-            float originYRatio = 0.4f;
-            Vector2 origin = { drawWidth / 2.0f, drawHeight * originYRatio };
-
-            // 【关键修改】：绘制位置也要对应调整
-            // 我们要让 origin 点（旋转中心）对齐 basePos_
-            // 所以 dest.y = basePos_.y - origin.y
-            float offsetX = 65.0f;  // <--- 调整这个值！
-
-            Rectangle dest = {
-                basePos_.x - origin.x + offsetX,  // 加上偏移量
-                basePos_.y - origin.y,
-                drawWidth,
-                drawHeight
-            };
-
-            Rectangle source = { 0, 0, (float)cannonTexture_.width, (float)cannonTexture_.height };
-
-            DrawTexturePro(cannonTexture_, source, dest, origin, finalAngle, WHITE);
-        }
-        else {
-            DrawLineEx(basePos_, { basePos_.x + aimDirection_.x * 50.0f, basePos_.y + aimDirection_.y * 50.0f }, 5.0f, RED);
-        }
-    }
-
-    void destroy() override {
-        game->eventBus->UnSubscribe(EVENT_MOUSE_CLICK, this);
-        if (baseLoaded_) UnloadTexture(baseTexture_);
-        if (cannonLoaded_) UnloadTexture(cannonTexture_);
-    }
-
-private:
-    void LoadTextureSafe(const std::string& path, Texture2D& tex, bool& loaded) {
-        if (game && game->resourceManager) {
-            ImageHandle img = game->resourceManager->GetImage(path);
-            if (img && img->texture.id != 0) { tex = img->texture; loaded = true; return; }
-        }
-        tex = LoadTexture(path.c_str());
-        if (tex.id != 0) loaded = true;
-    }
-
-    void FireBullet() {
-        // 【新增】按等级计算消耗
-        int cost = 1;
-        if (currentAmmoLevel == 2) cost = 5;
-        else if (currentAmmoLevel == 3) cost = 10;
-
-        // 分数不够，禁止发射
-        if (game->score < cost) return;
-        // 【关键修改：先扣分，确保分数真的减少】
+    void update(float) override {
+        if (IsKeyPressed(KEY_U))
+            game->ammoLevel = std::min(3, game->ammoLevel + 1);
+        if (IsKeyPressed(KEY_J))
+            game->ammoLevel = std::max(1, game->ammoLevel - 1);
+        Vector2 aim = Vector2Subtract(GetMousePosition(), pivot_);
+        aim.y = std::min(0.0f, aim.y);
+        if (Vector2LengthSqr(aim) > 0)
+            heading_ = Vector2Normalize(aim);
+        constexpr int costs[] = {1, 5, 10};
+        int cost = costs[game->ammoLevel - 1];
+        if (!IsMouseButtonPressed(MOUSE_BUTTON_LEFT) || game->score < cost)
+            return;
         game->score -= cost;
-        // 【新增】打开控制台，看看这里有没有打印，以及分数变了没
-        TraceLog(LOG_INFO, "发射子弹，扣除 %d 分，当前分数: %d", cost, game->score);
-
-        float len = cannonLoaded_ ? (float)cannonTexture_.height : 50.0f;
-        Vector2 muzzlePos = {
-            basePos_.x + aimDirection_.x * len + 35.0f,
-            basePos_.y + aimDirection_.y * len
-        };
-
-        TurretFireEvent fireEvent(muzzlePos, aimDirection_);
-
-        // 【关键修改：最后再发射子弹】
-        game->eventBus->Publish(fireEvent, this);
+        auto muzzle = Vector2Add(pivot_, Vector2Scale(heading_, barrelLength));
+        TurretFireEvent shot(muzzle, heading_, game->ammoLevel);
+        game->eventBus->Publish(shot, this);
+        if (shot_)
+            game->audioPlayer->PlaySound(shot_, 0.45f);
+    }
+    void draw() override {
+        if (base_) {
+            DrawTextureRec(base_->texture, {0, 0, 765, 72}, {17, 528}, WHITE);
+        }
+        if (digits_) {
+            int score = game->score;
+            for (int i = 5; i >= 0; --i) {
+                DrawTexturePro(digits_->texture, {float(score % 10) * 36, 0, 36, 49},
+                               {34.0f + i * 22, 572, 15, 20}, {}, 0, WHITE);
+                score /= 10;
+            }
+        }
+        const auto &cannon = cannons_[game->ammoLevel - 1];
+        if (cannon) {
+            auto t = cannon->texture;
+            float h = t.height * 0.85f, w = t.width * 0.85f;
+            DrawTexturePro(t, {0, 0, float(t.width), float(t.height)}, {pivot_.x, pivot_.y, w, h},
+                           {w / 2, barrelLength}, std::atan2(heading_.y, heading_.x) * RAD2DEG + 90, WHITE);
+        }
     }
 };

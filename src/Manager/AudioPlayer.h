@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 #include "SoundResource.h"
 #include <cstddef>
 #include <cstdint>
@@ -46,6 +46,7 @@ class AudioPlayer
     std::vector<Voice> voices_;
     size_t maxVoices_;
     uint64_t nextId_ = 1;
+    std::vector<unsigned char> musicBytes_;
     Music music_{};
     bool musicLoaded_ = false, musicActive_ = false;
     std::string error_;

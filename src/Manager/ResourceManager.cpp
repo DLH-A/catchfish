@@ -1,4 +1,5 @@
 #include "ResourceManager.h"
+#include "AudioFile.h"
 #include <exception>
 #include <filesystem>
 
@@ -129,7 +130,13 @@ SoundHandle ResourceManager::GetSound(const std::string &path)
         return {};
     }
     auto resource = std::make_shared<SoundResource>();
-    resource->sound = LoadSound(full.c_str());
+    auto bytes = ReadAudioFile(full);
+    if (!bytes.empty()) {
+        const auto ext = fs::u8path(full).extension().u8string();
+        Wave wave = LoadWaveFromMemory(ext.c_str(),bytes.data(),static_cast<int>(bytes.size()));
+        if (IsWaveValid(wave)) resource->sound = LoadSoundFromWave(wave);
+        UnloadWave(wave);
+    }
     if (!IsSoundValid(resource->sound))
     {
         fail("Cannot load sound: " + full);

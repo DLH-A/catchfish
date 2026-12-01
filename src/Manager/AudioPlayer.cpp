@@ -1,4 +1,5 @@
-﻿#include "AudioPlayer.h"
+#include "AudioPlayer.h"
+#include "AudioFile.h"
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -115,12 +116,21 @@ bool AudioPlayer::PlayMusic(const std::string &path, bool loop, float volume)
     auto ext = std::filesystem::u8path(path).extension().u8string();
     for (char &c : ext)
         c = char(std::tolower((unsigned char)c));
-    if (ext != ".ogg" && ext != ".wav")
-        return fail("Music supports OGG/WAV only; convert MO3 externally: " + path);
-    Music next = LoadMusicStream(path.c_str());
+    if (ext != ".ogg" && ext != ".wav" && ext != ".mp3")
+        return fail("Unsupported music format: " + path);
+    std::vector<unsigned char> bytes;
+    Music next{};
+    if (std::any_of(path.begin(),path.end(),[](unsigned char c) { return c >= 128; })) {
+        bytes = ReadAudioFile(path);
+        if (!bytes.empty())
+            next = LoadMusicStreamFromMemory(ext.c_str(),bytes.data(),static_cast<int>(bytes.size()));
+    } else {
+        next = LoadMusicStream(path.c_str());
+    }
     if (!IsMusicValid(next))
         return fail("Cannot decode music: " + path);
     StopMusic();
+    musicBytes_ = std::move(bytes);
     music_ = next;
     musicLoaded_ = musicActive_ = true;
     music_.looping = loop;
@@ -147,6 +157,7 @@ void AudioPlayer::StopMusic()
         UnloadMusicStream(music_);
     }
     music_ = {};
+    musicBytes_.clear();
     musicLoaded_ = musicActive_ = false;
 }
 bool AudioPlayer::IsMusicPlaying() const

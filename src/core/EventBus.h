@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 #include <unordered_map>
 #include <raylib.h>
 #include <string>
@@ -34,6 +34,7 @@ enum EventType
 
 	// 新增：炮塔发射事件
 	EVENT_TURRET_FIRE,
+    EVENT_FISH_CAUGHT,
 };
 
 class EventBus
@@ -90,6 +91,7 @@ public:
 	Vector2 spawnPos;      // 炮口位置
 	Vector2 direction;     // 发射方向（已归一化）
 
-	TurretFireEvent(Vector2 pos, Vector2 dir) : spawnPos(pos), direction(dir) {}
+	int level;
+    TurretFireEvent(Vector2 pos, Vector2 dir, int ammo = 1) : spawnPos(pos), direction(dir), level(ammo) {}
 	EventType GetType() const override { return EventType::EVENT_TURRET_FIRE; }
 };
