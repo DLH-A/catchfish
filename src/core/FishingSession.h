@@ -8,10 +8,13 @@
 
 class FishingSession {
     Game &game_;
+    TurretProgress progress_;
     MenuView menus_;
     BackgroundComponent background_;
     std::unique_ptr<World> round_;
     BulletComponent *bullets_ = nullptr;
+    TurretComponent *turret_ = nullptr;
+    CaptureFeedback *feedback_ = nullptr;
     GameState previous_ = MENU;
     float elapsed_ = 0;
     int volume_ = 70;
@@ -21,19 +24,32 @@ class FishingSession {
 
     void start() {
         round_ = std::make_unique<World>(game_);
-        game_.score = 1000;
+        game_.energy = Game::initialEnergy;
         game_.ammoLevel = 1;
         game_.catches = 0;
         elapsed_ = 0;
         auto &school = round_->add<FishSpawnerComponent>();
-        round_->add<TurretComponent>();
+        turret_ = &round_->add<TurretComponent>(progress_.unlockedLevel());
         bullets_ = &round_->add<BulletComponent>(school);
-        round_->add<CaptureFeedback>();
+        feedback_ = &round_->add<CaptureFeedback>();
         game_.state = GAME_PLAY;
     }
+    void saveProgress() const {
+        if (!progress_.save())
+            TraceLog(LOG_WARNING, "CATCHFISH: Could not save turret progress");
+    }
+
     void finish() {
+        if (!round_)
+            return;
+        if (game_.catches > 0) {
+            progress_.award(game_.catches);
+            saveProgress();
+        }
         game_.state = RESULTS;
         bullets_ = nullptr;
+        turret_ = nullptr;
+        feedback_ = nullptr;
         round_.reset();
     }
     void apply(MenuAction action) {
@@ -42,7 +58,16 @@ class FishingSession {
         case A::Start:
             start();
             break;
+        case A::Guide:
+            menus_.openGuide(*game_.resourceManager);
+            game_.state = FISH_GUIDE;
+            break;
+        case A::Turrets:
+            menus_.openTurrets(*game_.resourceManager, progress_);
+            game_.state = TURRET_UNLOCK;
+            break;
         case A::Settings:
+            if (turret_) turret_->cancelCharge();
             previous_ = game_.state;
             game_.state = SETTINGS;
             break;
@@ -77,7 +102,8 @@ class FishingSession {
     }
 
   public:
-    explicit FishingSession(Game &game) : game_(game), menus_(*game.resourceManager) {
+    explicit FishingSession(Game &game, const std::filesystem::path &progressPath = "catchfish-progress.txt")
+        : game_(game), progress_(progressPath), menus_(*game.resourceManager) {
         background_.setGame(&game_);
         background_.Init();
         if (IsAudioDeviceReady()) {
@@ -96,13 +122,17 @@ class FishingSession {
                 action = MenuAction::Back;
             else if (game_.state == GAME_PLAY)
                 action = MenuAction::Settings;
-            else if (game_.state == RESULTS)
+            else if (game_.state == RESULTS || game_.state == FISH_GUIDE || game_.state == TURRET_UNLOCK)
                 action = MenuAction::Home;
         }
         if (action != MenuAction::None) {
             apply(action);
             return;
         }
+        if (game_.state == FISH_GUIDE)
+            menus_.updateGuide(dt);
+        if (game_.state == TURRET_UNLOCK && progress_.unlock(menus_.clickedUpgrade(progress_)))
+            saveProgress();
         if (game_.state != GAME_PLAY)
             return;
         elapsed_ += dt;
@@ -111,13 +141,13 @@ class FishingSession {
             return;
         }
         round_->update(dt);
-        if (game_.score == 0 && bullets_->empty())
+        if (game_.energy == 0 && bullets_->empty() && feedback_->empty())
             finish();
     }
     void draw() {
         background_.draw();
         if (round_)
             round_->draw();
-        menus_.draw(game_, round_ != nullptr, volume_, music_, int(std::ceil(duration - elapsed_)));
+        menus_.draw(game_, progress_, round_ != nullptr, volume_, music_, int(std::ceil(duration - elapsed_)));
     }
 };

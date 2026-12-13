@@ -1,15 +1,9 @@
 #pragma once
+#include "FishCatalog.h"
 #include "ResourceManager.h"
 #include <algorithm>
 #include <cmath>
 #include <raymath.h>
-
-struct FishSpecies {
-    const char *image;
-    int sheetFrames, swimFrames;
-    float width, speed;
-    int hp, reward, weight;
-};
 
 class FishBase {
     FishSpecies species_;
@@ -35,7 +29,6 @@ class FishBase {
     Vector2 center() const { return center_; }
     bool caught() const { return hp_ <= 0; }
     int reward() const { return species_.reward; }
-    float width() const { return species_.width; }
     bool finished() const { return caught() ? deathAge_ >= struggleDuration : hasLeft(); }
     void damage(int amount) { hp_ -= amount; }
 
@@ -59,8 +52,7 @@ class FishBase {
             return;
         }
         center_ = Vector2Add(center_, Vector2Scale(heading_, species_.speed * dt));
-        constexpr float swimFps = 5.0f;
-        phase_ = std::fmod(phase_ + dt * swimFps, float(species_.swimFrames));
+        phase_ = std::fmod(phase_ + dt * FishCatalog::swimFps, float(species_.swimFrames));
     }
     void draw() const {
         if (!image_) {

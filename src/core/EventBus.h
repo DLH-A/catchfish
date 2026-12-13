@@ -35,6 +35,7 @@ enum EventType
 	// 新增：炮塔发射事件
 	EVENT_TURRET_FIRE,
     EVENT_FISH_CAUGHT,
+    EVENT_NET_OPENED,
 };
 
 class EventBus
@@ -92,6 +93,8 @@ public:
 	Vector2 direction;     // 发射方向（已归一化）
 
 	int level;
-    TurretFireEvent(Vector2 pos, Vector2 dir, int ammo = 1) : spawnPos(pos), direction(dir), level(ammo) {}
+    float netRadius;
+    TurretFireEvent(Vector2 pos, Vector2 dir, int ammo = 1, float radius = 0)
+        : spawnPos(pos), direction(dir), level(ammo), netRadius(radius) {}
 	EventType GetType() const override { return EventType::EVENT_TURRET_FIRE; }
 };

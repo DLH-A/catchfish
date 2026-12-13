@@ -5,6 +5,7 @@ class BulletComponent : public Component {
     struct Bullet {
         Vector2 position, direction;
         int level;
+        float netRadius;
     };
     FishSpawnerComponent &school_;
     ImageHandle image_;
@@ -17,7 +18,7 @@ class BulletComponent : public Component {
         image_ = game->resourceManager->GetImage("images/bullet.png");
         game->eventBus->Subscribe(EVENT_TURRET_FIRE, this, [this](const BaseEvent *e, Component *) {
             const auto &shot = static_cast<const TurretFireEvent &>(*e);
-            bullets_.push_back({shot.spawnPos, shot.direction, shot.level});
+            bullets_.push_back({shot.spawnPos, shot.direction, shot.level, shot.netRadius});
         });
     }
     void update(float dt) override {
@@ -27,7 +28,7 @@ class BulletComponent : public Component {
         auto finished = [&](Bullet &bullet) {
             for (int i = 0; i < steps; ++i) {
                 bullet.position = Vector2Add(bullet.position, Vector2Scale(bullet.direction, step));
-                if (school_.strike(bullet.position, bullet.level))
+                if (school_.strike(bullet.position, bullet.level, bullet.netRadius))
                     return true;
             }
             return !CheckCollisionPointRec(bullet.position, {-16, -16, 832, 632});

@@ -8,14 +8,19 @@ class CaptureFeedback : public Component {
     struct Catch {
         Vector2 center;
         int reward;
-        float width;
         float age;
     };
+    struct Net {
+        Vector2 center;
+        float diameter, age;
+    };
     std::vector<Catch> effects_;
+    std::vector<Net> nets_;
     ImageHandle coin_, digits_, web_;
     SoundHandle chime_;
 
   public:
+    bool empty() const { return effects_.empty() && nets_.empty(); }
     void Init() override {
         coin_ = game->resourceManager->GetImage("images/coinAni1.png");
         digits_ = game->resourceManager->GetImage("images/coinText.png");
@@ -23,9 +28,13 @@ class CaptureFeedback : public Component {
         chime_ = game->resourceManager->GetSound("sounds/shootandwang.mp3");
         game->eventBus->Subscribe(EVENT_FISH_CAUGHT, this, [this](const BaseEvent *e, Component *) {
             const auto &caught = static_cast<const FishCaughtEvent &>(*e);
-            effects_.push_back({caught.position, caught.reward, caught.width, 0});
+            effects_.push_back({caught.position, caught.reward, 0});
             if (chime_)
                 game->audioPlayer->PlaySound(chime_, 0.65f);
+        });
+        game->eventBus->Subscribe(EVENT_NET_OPENED, this, [this](const BaseEvent *e, Component *) {
+            const auto &net = static_cast<const NetOpenedEvent &>(*e);
+            nets_.push_back({net.position,net.diameter,0});
         });
     }
     void update(float dt) override {
@@ -34,18 +43,23 @@ class CaptureFeedback : public Component {
         effects_.erase(std::remove_if(effects_.begin(), effects_.end(),
                                       [](const Catch &fx) { return fx.age >= 1.45f; }),
                        effects_.end());
+        for (auto &net : nets_) net.age += dt;
+        nets_.erase(std::remove_if(nets_.begin(),nets_.end(),
+                                  [](const Net &net){ return net.age >= 0.83f; }),nets_.end());
     }
     void draw() override {
-        for (const auto &fx : effects_) {
-            float alpha = std::clamp((1.45f - fx.age) * 2.2f, 0.f, 1.f);
-            if (web_ && fx.age < 0.83f) {
+        if (web_) {
+            for (const auto &fx : nets_) {
                 float progress = std::min(fx.age / 0.25f, 1.f);
                 float opened = 1.f - (1.f - progress) * (1.f - progress);
-                float size = std::clamp(fx.width * 1.12f, 65.f, 230.f) * (0.12f + 0.88f * opened);
+                float size = fx.diameter * (0.12f + 0.88f * opened);
                 float opacity = std::clamp((0.83f - fx.age) / 0.28f, 0.f, 1.f);
                 DrawTexturePro(web_->texture, {19, 20, 203, 204}, {fx.center.x, fx.center.y, size, size},
                                {size / 2, size / 2}, (1.f - opened) * 32, Fade(WHITE, opacity));
             }
+        }
+        for (const auto &fx : effects_) {
+            float alpha = std::clamp((1.45f - fx.age) * 2.2f, 0.f, 1.f);
             if (fx.age < 0.35f)
                 continue;
             auto number = std::to_string(fx.reward);
@@ -68,5 +82,8 @@ class CaptureFeedback : public Component {
             }
         }
     }
-    void destroy() override { game->eventBus->UnSubscribe(EVENT_FISH_CAUGHT, this); }
+    void destroy() override {
+        game->eventBus->UnSubscribe(EVENT_FISH_CAUGHT, this);
+        game->eventBus->UnSubscribe(EVENT_NET_OPENED, this);
+    }
 };

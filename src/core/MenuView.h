@@ -1,13 +1,16 @@
 #pragma once
+#include "FishGuideView.h"
 #include "GAME.h"
 #include "ResourceManager.h"
+#include "TurretUnlockView.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <memory>
 #include <string>
 #include <vector>
 
-enum class MenuAction { None, Start, Settings, Back, End, Home, Quit, Quieter, Louder, Music };
+enum class MenuAction { None, Start, Guide, Turrets, Settings, Back, End, Home, Quit, Quieter, Louder, Music };
 struct MenuButton {
     Rectangle bounds;
     const char *label;
@@ -17,6 +20,8 @@ struct MenuButton {
 
 class MenuView {
     ImageHandle panel_;
+    std::unique_ptr<FishGuideView> guide_;
+    std::unique_ptr<TurretUnlockView> turretUnlock_;
     Font font_{};
     bool chinese_ = false;
     static constexpr Color gold_{255, 222, 150, 255};
@@ -32,9 +37,14 @@ class MenuView {
         case GAME_PLAY:
             return {{{698, 14, 88, 32}, tr("设置", "Settings"), A::Settings}};
         case MENU:
-            return {{{284, 272, 232, 46}, tr("开始捕鱼", "Start fishing"), A::Start, true},
-                    {{284, 328, 232, 40}, tr("游戏设置", "Settings"), A::Settings},
-                    {{284, 378, 232, 40}, tr("退出游戏", "Quit"), A::Quit}};
+            return {{{284, 224, 232, 44}, tr("开始捕鱼", "Start fishing"), A::Start, true},
+                    {{284, 276, 232, 37}, tr("鱼类图鉴", "Fish guide"), A::Guide},
+                    {{284, 319, 232, 37}, tr("炮塔解锁", "Turret upgrades"), A::Turrets},
+                    {{284, 362, 232, 37}, tr("游戏设置", "Settings"), A::Settings},
+                    {{284, 405, 232, 37}, tr("退出游戏", "Quit"), A::Quit}};
+        case FISH_GUIDE:
+        case TURRET_UNLOCK:
+            return {{{624, 46, 107, 35}, tr("返回", "Back"), A::Home}};
         case RESULTS:
             return {{{284, 315, 232, 46}, tr("再来一局", "Fish again"), A::Start, true},
                     {{284, 374, 232, 42}, tr("返回主菜单", "Main menu"), A::Home}};
@@ -65,7 +75,14 @@ class MenuView {
         const char *letters = "背倍本标捕菜场潮出单档发返分关海黄回积继键奖降结金景局开来乐励量秒炮设深升始"
                               "收鼠束双算条退网戏续一音游鱼渔再置主左";
         int count = 0;
-        int *codes = LoadCodepoints(letters, &count);
+        std::string repertoire = std::string(letters) +
+                                 "鱼类图鉴生命值捕获能量游速体长点射按蓄力炮塔解锁可用级已未伤害花费先上不足切换在时剩余";
+        for (size_t i = 0; i < FishCatalog::count; ++i) {
+            const auto &item = FishCatalog::at(i);
+            repertoire += item.name;
+            repertoire += item.description;
+        }
+        int *codes = LoadCodepoints(repertoire.c_str(), &count);
         glyphs.insert(glyphs.end(), codes, codes + count);
         UnloadCodepoints(codes);
         std::sort(glyphs.begin(), glyphs.end());
@@ -95,6 +112,18 @@ class MenuView {
         if (chinese_)
             UnloadFont(font_);
     }
+    void openGuide(ResourceManager &resources) {
+        if (!guide_)
+            guide_ = std::make_unique<FishGuideView>(resources);
+    }
+    void updateGuide(float dt) { guide_->update(dt); }
+    void openTurrets(ResourceManager &resources, const TurretProgress &progress) {
+        if (!turretUnlock_)
+            turretUnlock_ = std::make_unique<TurretUnlockView>(resources);
+        turretUnlock_->selectNext(progress);
+    }
+    int clickedUpgrade(const TurretProgress &progress) { return turretUnlock_->clicked(progress); }
+
     MenuAction clicked(GameState state, bool playing, bool music) const {
         if (!IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
             return MenuAction::None;
@@ -103,15 +132,19 @@ class MenuView {
                 return b.action;
         return MenuAction::None;
     }
-    void draw(const Game &g, bool playing, int volume, bool music, int seconds) const {
-        if (g.state == GAME_PLAY) {
+    void draw(const Game &g, const TurretProgress &progress, bool playing, int volume, bool music,
+              int seconds) const {
+        if (g.state == FISH_GUIDE) {
+            guide_->draw(font_, chinese_);
+        } else if (g.state == TURRET_UNLOCK) {
+            turretUnlock_->draw(font_, chinese_, progress);
+        } else if (g.state == GAME_PLAY) {
             DrawRectangleRounded({14, 14, 175, 34}, 0.5f, 8, {5, 34, 53, 218});
-            text(TextFormat(tr("%d:%02d   炮 %d", "%d:%02d   Lv %d"), seconds / 60, seconds % 60,
-                            g.ammoLevel),
+            text(TextFormat(tr("%d:%02d   炮 %d", "%d:%02d   Lv %d"), seconds / 60, seconds % 60, g.ammoLevel),
                  101, 19, 22, pearl_);
         } else {
             DrawRectangle(0, 0, 800, 600, Fade(BLACK, 0.32f));
-            Rectangle box = g.state == MENU ? Rectangle{146, 156, 508, 345} : Rectangle{146, 78, 508, 444};
+            Rectangle box = g.state == MENU ? Rectangle{146, 125, 508, 378} : Rectangle{146, 78, 508, 444};
             if (panel_) {
                 auto t = panel_->texture;
                 DrawTexturePro(t, {0, 0, float(t.width), float(t.height)}, box, {}, 0, WHITE);
@@ -124,14 +157,18 @@ class MenuView {
                 DrawLine(305, 193, 495, 193, Fade(gold_, 0.6f));
             }
             if (g.state == MENU) {
-                text(tr("90 秒捕鱼", "90 seconds at sea"), 400, 211, 23, pearl_);
-                text(tr("鼠标左键发炮   U 升档   J 降档", "Click to fire   U / J to change power"), 400,
+                text(tr("90 秒捕鱼", "90 seconds at sea"), 400, 167, 23, pearl_);
+                text(tr("左键点射   长按蓄力   U 升档   J 降档", "Click to fire   Hold to charge   U / J for power"), 400,
                      455, 17, pearl_);
             } else if (g.state == SETTINGS) {
                 text(TextFormat(tr("音量 %d%%", "Volume %d%%"), volume), 400, 228, 22, pearl_);
             } else {
-                text(TextFormat(tr("捕鱼 %d 条", "Fish caught  %d"), g.catches), 400, 214, 24, pearl_);
-                text(TextFormat(tr("积分 %d", "Score  %d"), g.score), 400, 254, 29, gold_);
+                text(TextFormat(tr("捕鱼 %d 条    剩余能量 %d", "Fish caught: %d    Energy left: %d"), g.catches,
+                                g.energy),
+                     400, 207, 21, pearl_);
+                text(TextFormat(tr("本局积分 +%d", "Points earned: +%d"), g.catches), 400, 239, 26, gold_);
+                text(TextFormat(tr("可用积分 %d", "Available points: %d"), progress.points()), 400, 275, 21,
+                     pearl_);
             }
         }
         for (const auto &b : buttons(g.state, playing, music)) {

@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1248 786" width="1248" height="786" role="img">
+    <title>开火、命中与捕获时序图</title>
+    <desc>炮台经事件总线驱动子弹，子弹直接调用鱼群组件，张网和捕获通过同步事件驱动反馈。</desc>
+    <rect width="1248" height="786" fill="#fbfdff"/>
+    <text x="30" y="42" font-family="Microsoft YaHei" font-size="26" fill="#142b43" font-weight="700" text-anchor="start">开火、命中与捕获时序图</text>
+    <line x1="92" y1="106" x2="92" y2="758" stroke="#adbfce" stroke-dasharray="5 5"/>
+<rect x="33" y="62" width="118" height="44" rx="8" fill="#edf6fa" stroke="#adbfce"/>
+<text x="92" y="90" font-family="Microsoft YaHei" font-size="15" fill="#142b43" font-weight="700" text-anchor="middle">玩家</text>
+<line x1="275" y1="106" x2="275" y2="758" stroke="#adbfce" stroke-dasharray="5 5"/>
+<rect x="194" y="62" width="162" height="44" rx="8" fill="#edf6fa" stroke="#adbfce"/>
+<text x="275" y="90" font-family="Microsoft YaHei" font-size="15" fill="#142b43" font-weight="700" text-anchor="middle">TurretComponent</text>
+<line x1="478" y1="106" x2="478" y2="758" stroke="#adbfce" stroke-dasharray="5 5"/>
+<rect x="410.5" y="62" width="135" height="44" rx="8" fill="#edf6fa" stroke="#adbfce"/>
+<text x="478" y="90" font-family="Microsoft YaHei" font-size="15" fill="#142b43" font-weight="700" text-anchor="middle">EventBus</text>
+<line x1="682" y1="106" x2="682" y2="758" stroke="#adbfce" stroke-dasharray="5 5"/>
+<rect x="596.5" y="62" width="171" height="44" rx="8" fill="#edf6fa" stroke="#adbfce"/>
+<text x="682" y="90" font-family="Microsoft YaHei" font-size="15" fill="#142b43" font-weight="700" text-anchor="middle">BulletComponent</text>
+<line x1="901" y1="106" x2="901" y2="758" stroke="#adbfce" stroke-dasharray="5 5"/>
+<rect x="803.5" y="62" width="195" height="44" rx="8" fill="#edf6fa" stroke="#adbfce"/>
+<text x="901" y="90" font-family="Microsoft YaHei" font-size="15" fill="#142b43" font-weight="700" text-anchor="middle">FishSpawnerComponent</text>
+<line x1="1134" y1="106" x2="1134" y2="758" stroke="#adbfce" stroke-dasharray="5 5"/>
+<rect x="1046" y="62" width="176" height="44" rx="8" fill="#edf6fa" stroke="#adbfce"/>
+<text x="1134" y="90" font-family="Microsoft YaHei" font-size="15" fill="#142b43" font-weight="700" text-anchor="middle">CaptureFeedback</text>
+<line x1="28" y1="149" x2="1220" y2="149" stroke="#adbfce" stroke-dasharray="5 5"/>
+<rect x="31" y="126" width="38" height="19" fill="#fbfdff"/><text x="35" y="141" font-family="Microsoft YaHei" font-size="15" fill="#4e667d" font-weight="700" text-anchor="start">发射</text>
+<line x1="92" y1="192" x2="266" y2="192" stroke="#4a657c" stroke-width="1.5" />
+<polygon points="275,192 266,188 266,196" fill="#4a657c"/>
+<rect x="134.5" y="168" width="98" height="19" fill="#fbfdff"/><text x="183.5" y="183" font-family="Microsoft YaHei" font-size="15" fill="#142b43" font-weight="400" text-anchor="middle">松开鼠标左键</text>
+<rect x="292" y="209" width="331.8800048828125" height="19" fill="#fbfdff"/><text x="296" y="224" font-family="Microsoft YaHei" font-size="15" fill="#4e667d" font-weight="400" text-anchor="start">已解除冷却且能量充足时扣费，进入 0.25 秒冷却</text>
+<line x1="275" y1="266" x2="469" y2="266" stroke="#4a657c" stroke-width="1.5" />
+<polygon points="478,266 469,262 469,270" fill="#4a657c"/>
+<rect x="327.5" y="242" width="98" height="19" fill="#fbfdff"/><text x="376.5" y="257" font-family="Microsoft YaHei" font-size="15" fill="#142b43" font-weight="400" text-anchor="middle">发布开火事件</text>
+<line x1="478" y1="310" x2="673" y2="310" stroke="#4a657c" stroke-width="1.5" />
+<polygon points="682,310 673,306 673,314" fill="#4a657c"/>
+<rect x="508.5" y="286" width="143" height="19" fill="#fbfdff"/><text x="580" y="301" font-family="Microsoft YaHei" font-size="15" fill="#142b43" font-weight="400" text-anchor="middle">同步回调，创建子弹</text>
+<line x1="28" y1="358" x2="1220" y2="358" stroke="#adbfce" stroke-dasharray="5 5"/>
+<rect x="31" y="335" width="83" height="19" fill="#fbfdff"/><text x="35" y="350" font-family="Microsoft YaHei" font-size="15" fill="#4e667d" font-weight="700" text-anchor="start">命中与捕获</text>
+<line x1="682" y1="401" x2="892" y2="401" stroke="#4a657c" stroke-width="1.5" />
+<polygon points="901,401 892,397 892,405" fill="#4a657c"/>
+<rect x="730.9700012207031" y="377" width="121.05999755859375" height="19" fill="#fbfdff"/><text x="791.5" y="392" font-family="Microsoft YaHei" font-size="15" fill="#142b43" font-weight="400" text-anchor="middle">分步调用 strike()</text>
+<line x1="901" y1="448" x2="487" y2="448" stroke="#4a657c" stroke-width="1.5" />
+<polygon points="478,448 487,444 487,452" fill="#4a657c"/>
+<rect x="584.120002746582" y="424" width="210.75999450683594" height="19" fill="#fbfdff"/><text x="689.5" y="439" font-family="Microsoft YaHei" font-size="15" fill="#142b43" font-weight="400" text-anchor="middle">命中时发布 NetOpenedEvent</text>
+<line x1="478" y1="493" x2="1125" y2="493" stroke="#4a657c" stroke-width="1.5" />
+<polygon points="1134,493 1125,489 1125,497" fill="#4a657c"/>
+<rect x="734.5" y="469" width="143" height="19" fill="#fbfdff"/><text x="806" y="484" font-family="Microsoft YaHei" font-size="15" fill="#142b43" font-weight="400" text-anchor="middle">同步回调，显示渔网</text>
+<rect x="674" y="521" width="263" height="19" fill="#fbfdff"/><text x="678" y="536" font-family="Microsoft YaHei" font-size="15" fill="#4e667d" font-weight="400" text-anchor="start">目标受伤。蓄力命中可波及周围活鱼。</text>
+<rect x="696" y="546" width="218" height="19" fill="#fbfdff"/><text x="700" y="561" font-family="Microsoft YaHei" font-size="15" fill="#4e667d" font-weight="400" text-anchor="start">捕获时增加局内能量与捕获数。</text>
+<line x1="901" y1="606" x2="487" y2="606" stroke="#4a657c" stroke-width="1.5" />
+<polygon points="478,606 487,602 487,610" fill="#4a657c"/>
+<rect x="586.0350036621094" y="582" width="206.92999267578125" height="19" fill="#fbfdff"/><text x="689.5" y="597" font-family="Microsoft YaHei" font-size="15" fill="#142b43" font-weight="400" text-anchor="middle">捕获时发布 FishCaughtEvent</text>
+<line x1="478" y1="650" x2="1125" y2="650" stroke="#4a657c" stroke-width="1.5" />
+<polygon points="1134,650 1125,646 1125,654" fill="#4a657c"/>
+<rect x="697" y="626" width="218" height="19" fill="#fbfdff"/><text x="806" y="641" font-family="Microsoft YaHei" font-size="15" fill="#142b43" font-weight="400" text-anchor="middle">同步回调，播放奖励动画与音效</text>
+<line x1="901" y1="701" x2="691" y2="701" stroke="#4a657c" stroke-width="1.5" stroke-dasharray="5 4"/>
+<polygon points="682,701 691,697 691,705" fill="#4a657c"/>
+<rect x="742.5" y="677" width="98" height="19" fill="#fbfdff"/><text x="791.5" y="692" font-family="Microsoft YaHei" font-size="15" fill="#142b43" font-weight="400" text-anchor="middle">返回命中结果</text>
+<rect x="576" y="725" width="353" height="19" fill="#fbfdff"/><text x="580" y="740" font-family="Microsoft YaHei" font-size="15" fill="#4e667d" font-weight="400" text-anchor="start">命中则移除子弹。未命中时继续推进，出界后移除。</text>
+  </svg>

@@ -2,6 +2,8 @@
 
 基于 C++17 和 raylib 的 2D 游戏项目，使用 Visual Studio 2022，平台为 x64。
 
+[架构图集](architecture.md)包含总体架构、类图、运行时序、页面状态机、设计模式和能量积分数据流。
+
 ## 工程文件
 
 - `catchfish.sln`：Visual Studio 解决方案入口。
@@ -16,7 +18,7 @@
 
 - `main.cpp`：程序入口；`main()` 初始化窗口和音频，组装服务，执行更新和绘制循环。
 - `GAME.h`：定义 `GameState` 和 `Game`，保存游戏状态与资源、音频、事件服务指针。
-- `World.h`：管理组件；`addComponent()` 添加并初始化，`update()` 更新，`draw()` 绘制，`destroy()` 销毁。
+- `World.h` 通过 `add<T>()` 创建并初始化组件，按注册顺序更新和绘制活动组件，析构时按逆序调用组件的 `destroy()`。
 - `Component.h / Component.cpp`：组件基类；`Init()`、`update()`、`draw()`、`destroy()` 定义生命周期，`setGame()` 设置上下文。`MouseComponent::update()` 发布鼠标点击事件。
 - `EventBus.h / EventBus.cpp`：事件定义与同步分发；`Subscribe()` 订阅，`UnSubscribe()` 退订，`Publish()` 发布事件。
 
