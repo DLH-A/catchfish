@@ -15,21 +15,17 @@ struct MenuButton {
     Rectangle bounds;
     const char *label;
     MenuAction action;
-    bool primary = false;
 };
 
 class MenuView {
-    ImageHandle panel_;
     std::unique_ptr<FishGuideView> guide_;
     std::unique_ptr<TurretUnlockView> turretUnlock_;
     Font font_{};
     bool chinese_ = false;
-    static constexpr Color gold_{255, 222, 150, 255};
-    static constexpr Color pearl_{219, 242, 237, 255};
     const char *tr(const char *cn, const char *en) const { return chinese_ ? cn : en; }
-    void text(const char *label, float x, float y, float size, Color color) const {
+    void text(const char *label, float x, float y, float size) const {
         float w = MeasureTextEx(font_, label, size, 1).x;
-        DrawTextEx(font_, label, {std::round(x - w / 2), y}, size, 1, color);
+        DrawTextEx(font_, label, {std::round(x - w / 2), y}, size, 1, BLACK);
     }
     std::vector<MenuButton> buttons(GameState state, bool playing, bool music) const {
         using A = MenuAction;
@@ -37,7 +33,7 @@ class MenuView {
         case GAME_PLAY:
             return {{{698, 14, 88, 32}, tr("设置", "Settings"), A::Settings}};
         case MENU:
-            return {{{284, 224, 232, 44}, tr("开始捕鱼", "Start fishing"), A::Start, true},
+            return {{{284, 224, 232, 44}, tr("开始捕鱼", "Start fishing"), A::Start},
                     {{284, 276, 232, 37}, tr("鱼类图鉴", "Fish guide"), A::Guide},
                     {{284, 319, 232, 37}, tr("炮塔解锁", "Turret upgrades"), A::Turrets},
                     {{284, 362, 232, 37}, tr("游戏设置", "Settings"), A::Settings},
@@ -46,7 +42,7 @@ class MenuView {
         case TURRET_UNLOCK:
             return {{{624, 46, 107, 35}, tr("返回", "Back"), A::Home}};
         case RESULTS:
-            return {{{284, 315, 232, 46}, tr("再来一局", "Fish again"), A::Start, true},
+            return {{{284, 315, 232, 46}, tr("再来一局", "Fish again"), A::Start},
                     {{284, 374, 232, 42}, tr("返回主菜单", "Main menu"), A::Home}};
         case SETTINGS: {
             std::vector<MenuButton> controls = {
@@ -57,8 +53,7 @@ class MenuView {
                  A::Music},
                 {{284, 334, 232, 43},
                  playing ? tr("继续捕鱼", "Resume fishing") : tr("返回主菜单", "Main menu"),
-                 A::Back,
-                 true}};
+                 A::Back}};
             if (playing)
                 controls.push_back({{284, 389, 232, 36}, tr("结束本局", "End this round"), A::End});
             return controls;
@@ -68,7 +63,7 @@ class MenuView {
     }
 
   public:
-    explicit MenuView(ResourceManager &resources) : panel_(resources.GetImage("images/menu_panel.png")) {
+    MenuView() {
         std::vector<int> glyphs;
         for (int i = 32; i < 127; ++i)
             glyphs.push_back(i);
@@ -139,47 +134,37 @@ class MenuView {
         } else if (g.state == TURRET_UNLOCK) {
             turretUnlock_->draw(font_, chinese_, progress);
         } else if (g.state == GAME_PLAY) {
-            DrawRectangleRounded({14, 14, 175, 34}, 0.5f, 8, {5, 34, 53, 218});
-            text(TextFormat(tr("%d:%02d   炮 %d", "%d:%02d   Lv %d"), seconds / 60, seconds % 60, g.ammoLevel),
-                 101, 19, 22, pearl_);
+            DrawRectangle(14, 14, 175, 34, RAYWHITE);
+            text(TextFormat(tr("%d:%02d", "%d:%02d"), seconds / 60, seconds % 60),
+                 101, 19, 22);
         } else {
-            DrawRectangle(0, 0, 800, 600, Fade(BLACK, 0.32f));
             Rectangle box = g.state == MENU ? Rectangle{146, 125, 508, 378} : Rectangle{146, 78, 508, 444};
-            if (panel_) {
-                auto t = panel_->texture;
-                DrawTexturePro(t, {0, 0, float(t.width), float(t.height)}, box, {}, 0, WHITE);
-            } else
-                DrawRectangleRounded(box, 0.05f, 8, {9, 47, 63, 255});
+            DrawRectangleRec(box, RAYWHITE);
             if (g.state != MENU) {
                 const char *title =
                     g.state == SETTINGS ? tr("游戏设置", "Settings") : tr("收网结算", "Catch report");
-                text(title, 400, 133, 46, gold_);
-                DrawLine(305, 193, 495, 193, Fade(gold_, 0.6f));
+                text(title, 400, 133, 46);
             }
             if (g.state == MENU) {
-                text(tr("90 秒捕鱼", "90 seconds at sea"), 400, 167, 23, pearl_);
-                text(tr("左键点射   长按蓄力   U 升档   J 降档", "Click to fire   Hold to charge   U / J for power"), 400,
-                     455, 17, pearl_);
+                text(tr("捕鱼", "90 seconds at sea"), 400, 167, 23);
+                text(tr("左键点射   长按蓄力", "Click to fire   Hold to charge"), 400,
+                     455, 17);
             } else if (g.state == SETTINGS) {
-                text(TextFormat(tr("音量 %d%%", "Volume %d%%"), volume), 400, 228, 22, pearl_);
+                text(TextFormat(tr("音量 %d%%", "Volume %d%%"), volume), 400, 228, 22);
             } else {
                 text(TextFormat(tr("捕鱼 %d 条    剩余能量 %d", "Fish caught: %d    Energy left: %d"), g.catches,
                                 g.energy),
-                     400, 207, 21, pearl_);
-                text(TextFormat(tr("本局积分 +%d", "Points earned: +%d"), g.catches), 400, 239, 26, gold_);
-                text(TextFormat(tr("可用积分 %d", "Available points: %d"), progress.points()), 400, 275, 21,
-                     pearl_);
+                     400, 207, 21);
+                text(TextFormat(tr("本局积分 +%d", "Points earned: +%d"), g.catches), 400, 239, 26);
+                text(TextFormat(tr("可用积分 %d", "Available points: %d"), progress.points()), 400, 275, 21);
             }
         }
         for (const auto &b : buttons(g.state, playing, music)) {
             bool hover = CheckCollisionPointRec(GetMousePosition(), b.bounds);
-            DrawRectangleRounded(b.bounds, 0.35f, 8, hover ? GOLD : Color{185, 152, 87, 255});
-            Rectangle inner{b.bounds.x + 1.5f, b.bounds.y + 1.5f, b.bounds.width - 3, b.bounds.height - 3};
-            Color fill = b.primary ? Color{14, 107, 108, 255} : Color{12, 62, 82, 255};
-            DrawRectangleRounded(inner, 0.35f, 8, hover ? ColorBrightness(fill, 0.22f) : fill);
+            DrawRectangleRec(b.bounds, hover ? GRAY : LIGHTGRAY);
+            DrawRectangleLinesEx(b.bounds, 1, DARKGRAY);
             float size = b.bounds.height < 37 ? 18.f : 22.f;
-            text(b.label, b.bounds.x + b.bounds.width / 2, b.bounds.y + (b.bounds.height - size) / 2, size,
-                 b.primary ? gold_ : pearl_);
+            text(b.label, b.bounds.x + b.bounds.width / 2, b.bounds.y + (b.bounds.height - size) / 2, size);
         }
     }
 };

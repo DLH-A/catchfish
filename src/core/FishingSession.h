@@ -103,7 +103,7 @@ class FishingSession {
 
   public:
     explicit FishingSession(Game &game, const std::filesystem::path &progressPath = "catchfish-progress.txt")
-        : game_(game), progress_(progressPath), menus_(*game.resourceManager) {
+        : game_(game), progress_(progressPath) {
         background_.setGame(&game_);
         background_.Init();
         if (IsAudioDeviceReady()) {
